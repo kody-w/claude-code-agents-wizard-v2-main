@@ -1,0 +1,883 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Agent Civilization System - Data Models",
+  "description": "Complete schema definitions for the self-evolving agent civilization system",
+
+  "definitions": {
+    "AgentGenome": {
+      "type": "object",
+      "description": "Complete specification of an agent's behavior and configuration",
+      "required": ["id", "generation", "parentIds", "promptTemplate", "parameters", "toolConfig", "created"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for this agent (UUID)",
+          "format": "uuid"
+        },
+        "generation": {
+          "type": "integer",
+          "description": "Generation number (0 for initial population)",
+          "minimum": 0
+        },
+        "parentIds": {
+          "type": "array",
+          "description": "IDs of parent agents (empty for generation 0, 1-2 for bred agents)",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "maxItems": 2
+        },
+        "promptTemplate": {
+          "type": "object",
+          "description": "Prompt engineering DNA",
+          "required": ["systemPrompt", "userPromptTemplate"],
+          "properties": {
+            "systemPrompt": {
+              "type": "string",
+              "description": "System prompt that defines agent behavior and personality"
+            },
+            "userPromptTemplate": {
+              "type": "string",
+              "description": "Template for user prompts, may include placeholders like {{input}}"
+            },
+            "fewShotExamples": {
+              "type": "array",
+              "description": "Few-shot learning examples",
+              "items": {
+                "type": "object",
+                "required": ["input", "output"],
+                "properties": {
+                  "input": {
+                    "type": "string"
+                  },
+                  "output": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "thinkingPattern": {
+              "type": "string",
+              "enum": ["direct", "chain-of-thought", "step-by-step", "tree-of-thought"],
+              "description": "Reasoning approach to use"
+            }
+          }
+        },
+        "parameters": {
+          "type": "object",
+          "description": "Model parameters (the tunable genes)",
+          "required": ["model", "temperature", "maxTokens", "topP"],
+          "properties": {
+            "model": {
+              "type": "string",
+              "description": "Model identifier",
+              "examples": ["claude-sonnet-4", "claude-opus-4", "gpt-4"]
+            },
+            "temperature": {
+              "type": "number",
+              "description": "Sampling temperature (0 = deterministic, 1 = creative)",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "maxTokens": {
+              "type": "integer",
+              "description": "Maximum tokens in response",
+              "minimum": 1,
+              "maximum": 100000
+            },
+            "topP": {
+              "type": "number",
+              "description": "Nucleus sampling parameter",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "topK": {
+              "type": "integer",
+              "description": "Top-k sampling parameter (optional)",
+              "minimum": 1
+            },
+            "frequencyPenalty": {
+              "type": "number",
+              "description": "Penalty for token frequency",
+              "minimum": -2,
+              "maximum": 2
+            },
+            "presencePenalty": {
+              "type": "number",
+              "description": "Penalty for token presence",
+              "minimum": -2,
+              "maximum": 2
+            }
+          }
+        },
+        "toolConfig": {
+          "type": "object",
+          "description": "Tool usage preferences and configurations",
+          "required": ["availableTools"],
+          "properties": {
+            "availableTools": {
+              "type": "array",
+              "description": "List of tools this agent can use",
+              "items": {
+                "type": "string"
+              },
+              "examples": [["web_search", "calculator", "code_execution"]]
+            },
+            "toolPreferences": {
+              "type": "object",
+              "description": "Preference weights for each tool (0-1)",
+              "additionalProperties": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "toolConstraints": {
+              "type": "object",
+              "description": "Tool-specific configuration constraints",
+              "additionalProperties": true
+            },
+            "maxToolCalls": {
+              "type": "integer",
+              "description": "Maximum number of tool calls per task",
+              "minimum": 0,
+              "default": 10
+            },
+            "toolTimeout": {
+              "type": "integer",
+              "description": "Timeout for each tool call in milliseconds",
+              "minimum": 100,
+              "default": 30000
+            }
+          }
+        },
+        "created": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp"
+        },
+        "fitnessScore": {
+          "type": "number",
+          "description": "Aggregate fitness score (0-100)",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "deployed": {
+          "type": "boolean",
+          "description": "Whether this agent is currently deployed to production",
+          "default": false
+        },
+        "deploymentHistory": {
+          "type": "array",
+          "description": "Record of all deployments of this agent",
+          "items": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Deployment record ID"
+          }
+        },
+        "metadata": {
+          "type": "object",
+          "description": "Additional metadata",
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "Human-readable name for this agent"
+            },
+            "description": {
+              "type": "string"
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "notes": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+
+    "FitnessMetrics": {
+      "type": "object",
+      "description": "Comprehensive fitness evaluation for an agent on a task",
+      "required": ["agentId", "taskId", "score", "metrics", "timestamp"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "agentId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Agent being evaluated"
+        },
+        "taskId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Task that was executed"
+        },
+        "competitionId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Competition this evaluation belongs to"
+        },
+        "score": {
+          "type": "number",
+          "description": "Normalized fitness score (0-100)",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "metrics": {
+          "type": "object",
+          "description": "Detailed performance metrics",
+          "properties": {
+            "accuracy": {
+              "type": "number",
+              "description": "Task accuracy (0-1)",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "latency": {
+              "type": "number",
+              "description": "Execution time in milliseconds",
+              "minimum": 0
+            },
+            "tokenUsage": {
+              "type": "object",
+              "properties": {
+                "input": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "output": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "total": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "costUSD": {
+              "type": "number",
+              "description": "Estimated cost in USD",
+              "minimum": 0
+            },
+            "successRate": {
+              "type": "number",
+              "description": "Success rate across multiple runs (0-1)",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "errorRate": {
+              "type": "number",
+              "description": "Error rate (0-1)",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "toolCallsUsed": {
+              "type": "integer",
+              "description": "Number of tool calls made",
+              "minimum": 0
+            },
+            "completionRate": {
+              "type": "number",
+              "description": "Task completion rate (0-1)",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        },
+        "breakdown": {
+          "type": "object",
+          "description": "Detailed score breakdown by sub-components",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "output": {
+          "type": "string",
+          "description": "Agent's actual output for the task"
+        },
+        "expectedOutput": {
+          "type": "string",
+          "description": "Expected output (if available)"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "runMetadata": {
+          "type": "object",
+          "description": "Additional run-specific metadata",
+          "properties": {
+            "retries": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "errors": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "warnings": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+
+    "Competition": {
+      "type": "object",
+      "description": "A competitive evaluation event where agents are tested on benchmark tasks",
+      "required": ["id", "generationId", "participants", "tasks", "status", "started"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "generationId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Generation this competition belongs to"
+        },
+        "name": {
+          "type": "string",
+          "description": "Human-readable name"
+        },
+        "participants": {
+          "type": "array",
+          "description": "Agent IDs competing in this competition",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "tasks": {
+          "type": "array",
+          "description": "Benchmark task IDs",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "results": {
+          "type": "array",
+          "description": "Fitness metrics for all agent-task combinations",
+          "items": {
+            "type": "string",
+            "format": "uuid",
+            "description": "FitnessMetrics ID"
+          }
+        },
+        "rankings": {
+          "type": "array",
+          "description": "Final rankings after competition",
+          "items": {
+            "type": "object",
+            "properties": {
+              "rank": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "agentId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "aggregateFitness": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
+            }
+          }
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "running", "completed", "failed", "cancelled"],
+          "description": "Competition status"
+        },
+        "started": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "completed": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "config": {
+          "type": "object",
+          "description": "Competition configuration",
+          "properties": {
+            "parallelism": {
+              "type": "integer",
+              "description": "Number of agents to evaluate in parallel",
+              "minimum": 1,
+              "default": 5
+            },
+            "timeout": {
+              "type": "integer",
+              "description": "Overall competition timeout in milliseconds",
+              "minimum": 1000
+            },
+            "retryFailedTasks": {
+              "type": "boolean",
+              "default": true
+            }
+          }
+        }
+      }
+    },
+
+    "Generation": {
+      "type": "object",
+      "description": "A snapshot of the population at a specific generation",
+      "required": ["id", "number", "agents", "created"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "number": {
+          "type": "integer",
+          "description": "Generation number (0-indexed)",
+          "minimum": 0
+        },
+        "agents": {
+          "type": "array",
+          "description": "All agent IDs in this generation",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "competitionId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Competition used to evaluate this generation"
+        },
+        "statistics": {
+          "type": "object",
+          "description": "Statistical summary of this generation",
+          "properties": {
+            "populationSize": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "avgFitness": {
+              "type": "number",
+              "minimum": 0
+            },
+            "maxFitness": {
+              "type": "number",
+              "minimum": 0
+            },
+            "minFitness": {
+              "type": "number",
+              "minimum": 0
+            },
+            "stdDevFitness": {
+              "type": "number",
+              "minimum": 0
+            },
+            "diversityScore": {
+              "type": "number",
+              "description": "Genetic diversity measure (0-1)",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        },
+        "bestPerformers": {
+          "type": "array",
+          "description": "Top N agents by fitness",
+          "items": {
+            "type": "object",
+            "properties": {
+              "agentId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "fitness": {
+                "type": "number"
+              },
+              "rank": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        },
+        "champion": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Highest-fitness agent in this generation"
+        },
+        "created": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "evolutionConfig": {
+          "type": "object",
+          "description": "Evolution parameters used to create next generation",
+          "properties": {
+            "selectionStrategy": {
+              "type": "string",
+              "enum": ["tournament", "roulette", "rank", "elitism"],
+              "default": "tournament"
+            },
+            "tournamentSize": {
+              "type": "integer",
+              "minimum": 2,
+              "default": 3
+            },
+            "elitismRate": {
+              "type": "number",
+              "description": "Percentage of top agents to preserve unchanged",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0.1
+            },
+            "crossoverRate": {
+              "type": "number",
+              "description": "Probability of crossover",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0.8
+            },
+            "mutationRate": {
+              "type": "number",
+              "description": "Probability of mutation per gene",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0.1
+            }
+          }
+        }
+      }
+    },
+
+    "DeploymentRecord": {
+      "type": "object",
+      "description": "Record of a production deployment",
+      "required": ["id", "agentId", "timestamp", "status", "safetyChecks"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "agentId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Agent being deployed"
+        },
+        "previousAgentId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Agent being replaced (if any)"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "validating", "deploying", "deployed", "failed", "rolled_back"],
+          "description": "Deployment status"
+        },
+        "safetyChecks": {
+          "type": "object",
+          "description": "Results of safety validation",
+          "required": ["passed"],
+          "properties": {
+            "passed": {
+              "type": "boolean",
+              "description": "Whether all safety checks passed"
+            },
+            "validationFitness": {
+              "type": "number",
+              "description": "Fitness on validation task set",
+              "minimum": 0
+            },
+            "baselineComparison": {
+              "type": "object",
+              "properties": {
+                "improvementPercent": {
+                  "type": "number",
+                  "description": "% improvement over current production"
+                },
+                "meetsThreshold": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "errorRateCheck": {
+              "type": "object",
+              "properties": {
+                "errorRate": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "acceptable": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "consistencyCheck": {
+              "type": "object",
+              "properties": {
+                "variance": {
+                  "type": "number"
+                },
+                "acceptable": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "humanApproval": {
+              "type": "object",
+              "properties": {
+                "required": {
+                  "type": "boolean"
+                },
+                "approved": {
+                  "type": "boolean"
+                },
+                "approvedBy": {
+                  "type": "string"
+                },
+                "approvedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          }
+        },
+        "rolloutStrategy": {
+          "type": "object",
+          "description": "Gradual rollout configuration",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["immediate", "canary", "blue-green", "shadow"],
+              "default": "canary"
+            },
+            "stages": {
+              "type": "array",
+              "description": "Rollout stages with traffic percentages",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "trafficPercent": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "duration": {
+                    "type": "integer",
+                    "description": "Duration in minutes"
+                  },
+                  "completed": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "monitoring": {
+          "type": "object",
+          "description": "Production monitoring data",
+          "properties": {
+            "metricsCollected": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "timestamp": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "errorRate": {
+                    "type": "number"
+                  },
+                  "latencyP50": {
+                    "type": "number"
+                  },
+                  "latencyP95": {
+                    "type": "number"
+                  },
+                  "latencyP99": {
+                    "type": "number"
+                  },
+                  "throughput": {
+                    "type": "number",
+                    "description": "Requests per second"
+                  }
+                }
+              }
+            },
+            "alertsTriggered": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "timestamp": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": ["error_rate", "latency", "throughput", "custom"]
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "severity": {
+                    "type": "string",
+                    "enum": ["info", "warning", "critical"]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "rollback": {
+          "type": "object",
+          "description": "Rollback information (if applicable)",
+          "properties": {
+            "triggered": {
+              "type": "boolean"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "timestamp": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "automatic": {
+              "type": "boolean",
+              "description": "Whether rollback was automatic or manual"
+            }
+          }
+        },
+        "notes": {
+          "type": "string",
+          "description": "Human-added notes about this deployment"
+        }
+      }
+    },
+
+    "BenchmarkTask": {
+      "type": "object",
+      "description": "A task used to evaluate agent fitness",
+      "required": ["id", "name", "category", "input", "evaluationCriteria"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "name": {
+          "type": "string",
+          "description": "Task name"
+        },
+        "description": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["coding", "reasoning", "creative", "math", "language", "multi-modal", "tool-use"],
+          "description": "Task category"
+        },
+        "input": {
+          "type": "object",
+          "description": "Input data for the task",
+          "additionalProperties": true
+        },
+        "expectedOutput": {
+          "type": "object",
+          "description": "Expected output (if deterministic)",
+          "additionalProperties": true
+        },
+        "evaluationCriteria": {
+          "type": "object",
+          "description": "How to evaluate agent output",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["exact_match", "fuzzy_match", "llm_judge", "custom_function", "unit_test"],
+              "description": "Evaluation method"
+            },
+            "config": {
+              "type": "object",
+              "description": "Evaluation-specific configuration",
+              "additionalProperties": true
+            },
+            "weights": {
+              "type": "object",
+              "description": "Weights for different scoring components",
+              "additionalProperties": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "constraints": {
+          "type": "object",
+          "properties": {
+            "timeout": {
+              "type": "integer",
+              "description": "Task timeout in milliseconds",
+              "default": 60000
+            },
+            "maxRetries": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 2
+            },
+            "maxTokens": {
+              "type": "integer",
+              "description": "Maximum tokens allowed for response"
+            }
+          }
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["easy", "medium", "hard", "expert"],
+          "description": "Task difficulty level"
+        },
+        "weight": {
+          "type": "number",
+          "description": "Weight of this task in overall fitness calculation",
+          "minimum": 0,
+          "default": 1.0
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether this task is currently used in competitions",
+          "default": true
+        }
+      }
+    }
+  }
+}

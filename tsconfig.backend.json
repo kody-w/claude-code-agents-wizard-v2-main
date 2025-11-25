@@ -1,0 +1,19 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "CommonJS",
+    "outDir": "./dist/backend",
+    "rootDir": "./src",
+    "types": ["node", "jest"]
+  },
+  "include": [
+    "src/backend/**/*",
+    "src/shared/**/*"
+  ],
+  "exclude": [
+    "node_modules",
+    "src/frontend",
+    "**/*.spec.ts",
+    "**/*.test.ts"
+  ]
+}
